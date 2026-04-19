@@ -23,6 +23,7 @@ Arguments:
 - `-f FOLDER`, `--folder FOLDER`: Destination folder for MP3 files
 - `--overwrite`: Will overwrite existing files
 - `-l LAST_N`, `--last LAST_N`: Will only download the last N episodes. If N=0, download all the episodes
+- `--reverse`: Download oldest items first
 - `--prefix [NO_PREFIX, DATE, DATE_TIME]`: Optional, choose is you want to prefix with date or date_time
 - `-v`, `--version`: Print version
 

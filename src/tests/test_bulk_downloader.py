@@ -91,6 +91,19 @@ def test_dl_dry_no_cb():
     bdl.download_mp3(dry_run=True)
 
 
+def test_dl_dry_reverse():
+    bdl = bd.BulkDownloader('https://feeds.radiokawa.com/podcast_nawak.xml', './dl', reverse=False)
+    assert len(bdl.list_mp3()) > 0
+    items = bdl.list_mp3()
+    bdl_rev = bd.BulkDownloader('https://feeds.radiokawa.com/podcast_nawak.xml', './dl', reverse=True)
+    items_reversed = bdl_rev.list_mp3()
+
+    assert len(items) > 1
+    assert len(items) == len(items_reversed)
+    # ensure first item in reversed is last in regular order
+    assert items_reversed[0].url() == items[-1].url()
+
+
 def test_main_with_version():
     args = ['script', '--version']
     with patch.object(sys, 'argv', args):

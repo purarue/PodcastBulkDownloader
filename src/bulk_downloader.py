@@ -197,18 +197,21 @@ class Episode:
 
 class BulkDownloader:
     def __init__(self, url: str, folder: str = None, last_n: int = 0, overwrite: bool = True,
-                 prefix: Prefix = Prefix.NO_PREFIX):
+                 prefix: Prefix = Prefix.NO_PREFIX, reverse: bool = False):
         """
         Constructor of the bulkdownloader
         @param url: URL of the RSS feed or web directory
         @param folder: Folder where to save the MP3s
         @param last_n: Only download the last N episodes, all if N = 0
         @param overwrite: Overwrite already downloaded files
+        @param reverse: Download oldest items first
         @param prefix: Prefix added for each file name
         """
         self._url = url
         self._folder = folder
         self._last_n = last_n
+        assert isinstance(reverse, bool)
+        self._rev = reverse
         self._overwrite = overwrite
         self._prefix = prefix
 
@@ -310,6 +313,8 @@ class BulkDownloader:
             logging.info('{} episodes found in the feed:'.format(len(to_download)))
             for elem in to_download:
                 logging.info(elem)
+        if self._rev:
+            to_download.reverse()
         return to_download
 
     def download_mp3(self, cb: Callback = None, dry_run: bool = False):
@@ -401,13 +406,14 @@ class BulkDownloader:
             return False
 
 
-def download_mp3s(url: str, folder: str, last_n: int, overwrite: bool = True, prefix: Prefix = Prefix.NO_PREFIX):
+def download_mp3s(url: str, folder: str, last_n: int, overwrite: bool = True, prefix: Prefix = Prefix.NO_PREFIX, reverse: bool = False):
     """
     Will create a BulkDownloader and download all the mp3s from an URL to the folder
     @param url: Directory/RSS url
     @param folder: Where to save the MP3s
     @param last_n: Only download the last N episodes, all if N = 0
     @param overwrite: Overwrite existing files
+    @param reverse: Download oldest items first
     @param prefix: Prefix type for each file
     """
     logging.info('Downloading mp3s from {} to {}'.format(url, folder))
@@ -415,7 +421,7 @@ def download_mp3s(url: str, folder: str, last_n: int, overwrite: bool = True, pr
         logging.info('Already existing file will be overwritten')
     else:
         logging.info('Already existing file won\'t be overwritten')
-    bulk_downloader = BulkDownloader(url, folder, last_n, overwrite, prefix)
+    bulk_downloader = BulkDownloader(url, folder, last_n, overwrite, prefix, reverse=reverse)
     bulk_downloader.download_mp3()
 
 
@@ -445,6 +451,7 @@ def main() -> int:
                         help='Only download the last N episodes, if N=0, download all the episodes')
     parser.add_argument('--prefix', dest='prefix', type=Prefix.from_string, choices=list(Prefix),
                         default=Prefix.NO_PREFIX, help='Prefix for the filename')
+    parser.add_argument('--reverse', dest='rev', action='store_true', help='Download oldest items first')
     args = parser.parse_args()
 
     if args.version:
@@ -454,8 +461,12 @@ def main() -> int:
         logging.error('You need to set both URL and FOLDER')
         return 1
 
+    if not os.path.exists(args.folder):
+        logging.error(f'{args.folder} does not exist!')
+        return 1
+
     try:
-        download_mp3s(args.url, args.folder, int(args.last_n), args.overwrite, args.prefix)
+        download_mp3s(args.url, args.folder, int(args.last_n), args.overwrite, args.prefix, args.rev)
     except Exception as exc:
         logging.error(exc)
         return 1
